@@ -36,6 +36,9 @@ COPY src /dspace-src/dspace/modules/additions/src
 # The overlay: files that override the DSpace source tree at the same relative path
 COPY overlay/ /dspace-src/
 
+# The RCAAP command line scripts are only needed in the dspace-cli image (see Dockerfile.cli)
+RUN rm -f /dspace-src/dspace/bin/RCAAP*.sh /dspace-src/dspace/bin/docker-start-handle-server
+
 # use Virtual Metadata from OpenAIRE settings
 RUN mv /dspace-src/dspace/config/spring/api/virtual-metadata.xml.openaire4 /dspace-src/dspace/config/spring/api/virtual-metadata.xml
 
