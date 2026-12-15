@@ -90,12 +90,6 @@ RUN apt-get update \
 # Create dspace folder for assets
 RUN mkdir -p /srv/rcaap/dspace/assetstore
 
-# Adding Certificate Authority support for Open Policy Finder (formerly Sherpa)
-COPY docker/sherpa.pem /tmp/_ca.pem
-RUN openssl x509 -in /tmp/_ca.pem -inform pem -out /tmp/_ca.der -outform der \
-    && keytool -importcert -noprompt -alias startssl -cacerts -storepass changeit -file /tmp/_ca.der \
-    && rm -f /tmp/_ca.pem /tmp/_ca.der
-
 # Expose Tomcat port (8080) & Handle Server HTTP port (8000)
 EXPOSE 8080 8000
 # Give java extra memory (2GB)
