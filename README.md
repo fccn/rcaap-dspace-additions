@@ -1,12 +1,19 @@
 # Índice  
-- [Instalação DSpace 7++](#instalação-dspace-7)
+- [Instalação DSpace 9](#instalação-dspace-9)
 - [Configuração](#configuração)
 - [Migração](#migração)
 - [Docker](#docker)
 
-# Instalação DSpace 7++
+# Instalação DSpace 9
 
-Obter o código DSpace **versão 7.6.1**. (nas instruções abaixo, substituir [dspace-version] por `dspace-7.6.1`)
+Este projeto é um *additions* do DSpace 9.x. Não substitui código base do DSpace, apenas:
+- acrescenta classes Java no módulo `additions` (`src/main/java`);
+- sobrepõe ficheiros do DSpace (configurações, solr, scripts, ...) através da pasta `overlay/`.
+
+A pasta `overlay/` espelha a árvore do código fonte do DSpace: cada ficheiro em `overlay/<caminho>` é copiado para `<dspace-src>/<caminho>`
+(por exemplo, `overlay/dspace/config/submission-forms.xml` substitui `[dspace-src]/dspace/config/submission-forms.xml`).
+
+Obter o código DSpace **versão 9.4**. (nas instruções abaixo, substituir [dspace-version] por `dspace-9.4`)
 ```
 git clone --branch [dspace-version] https://github.com/DSpace/DSpace.git DSpace
 ```
@@ -22,38 +29,25 @@ Fazer clone do projeto para a diretoria additions em `DSpace/dspace/modules/`:
 git clone https://github.com/fccn/rcaap-dspace-additions.git additions
 ```
 
-Mudar de diretoria para additions
+Aplicar o overlay sobre o código fonte do DSpace (a partir da raiz `DSpace`):
 ```
-cd additions
+cd ../..
+rsync -r --chmod=Fu=rwx,Fg=rx,Fo=rx dspace/modules/additions/overlay/ ./
 ```
-
-Colocar as nossas configurações default:
-```
-rsync -r --remove-source-files  ./src/main/resources/config/ ../../config
-```
-
-Colocar as nossas modificações SOLR:
-```
-rsync -r --remove-source-files  ./src/main/resources/solr/ ../../solr
-```
-
-Depois, colocar o módulo server:
-```
-rsync -r --remove-source-files  ./src/main/resources/server/ ../server
-```
-
-Colocar também os ficheiros executáveis que estão no additions:
-```
-rsync -r --remove-source-files --chmod=Fu=rwx,Fg=rx,Fo=rx  ./src/main/resources/bin/ ../../bin
-```
-
 
 Definir o esquema de **virtual metadata** do OpenAIRE como sendo o default
 ```
-cd ../..
-mv config/spring/api/virtual-metadata.xml config/spring/api/virtual-metadata.xml.origin
-mv config/spring/api/virtual-metadata.xml.openaire4 config/spring/api/virtual-metadata.xml
+mv dspace/config/spring/api/virtual-metadata.xml dspace/config/spring/api/virtual-metadata.xml.origin
+mv dspace/config/spring/api/virtual-metadata.xml.openaire4 dspace/config/spring/api/virtual-metadata.xml
 ```
+
+Compilar e instalar o DSpace conforme a [documentação oficial](https://wiki.lyrasis.org/display/DSDOC9x/Installing+DSpace) (`mvn package` e `ant fresh_install`).
+
+Requer JDK 17 ou superior.
+
+### Classes do DSpace que deixaram de ser substituídas
+Todas as classes que eram copiadas do DSpace 7.6.1 para incorporar correções (por exemplo `CollectionService`, `SubmissionConfigReader`, `DCInputsReader`,
+`Group`, `ResourcePolicyDAOImpl`, `SwordUrlManager`, ...) estão incluídas no DSpace 9.4, pelo que foram removidas deste projeto.
 
 # Configuração
 
@@ -75,13 +69,13 @@ O ficheiro pom.xml nos `additions`, depois de seguir os passos da instalação, 
       <dependency>
         <groupId>pt.rcaap</groupId>
         <artifactId>cienciavitae.model</artifactId>
-        <version>0.0.1-SNAPSHOT</version>
+        <version>1.0.0</version>
       </dependency>
 ....
    </dependencies>
 ```
 
-Depois de seguir os passos de instalação, deverá também existir um ficheiro na diretoria `[DSpace]/config/spring/api/external-cienciavitae.xml` com a configuração do serviço. Caso contrário, o ficheiro a usar estará disponível em: https://github.com/fccn/rcaap-dspace-additions/blob/main/src/main/resources/config/spring/api/external-cienciavitae.xml
+Depois de seguir os passos de instalação, deverá também existir um ficheiro na diretoria `[DSpace]/config/spring/api/external-cienciavitae.xml` com a configuração do serviço. Caso contrário, o ficheiro a usar estará disponível em: https://github.com/fccn/rcaap-dspace-additions/blob/main/overlay/dspace/config/spring/api/external-cienciavitae.xml
 
 ## Configuração Depósito a partir do Ciência Vitae
 
@@ -95,7 +89,7 @@ swordv2-server.url = ${dspace.server.url}/swordv2
 crosswalk.submission.MODS.stylesheet = crosswalks/mods-rcaap_cienciavitae-submission.xsl
 ```
 
-Depois de seguir os passos de instalação, deverá também existir um ficheiro na diretoria `[DSpace]/config/crosswalks/mods-rcaap_cienciavitae-submission.xsl` com a configuração do serviço. Caso contrário, o ficheiro a usar estará disponível em: https://github.com/fccn/rcaap-dspace-additions/blob/main/src/main/resources/config/crosswalks/mods-rcaap_cienciavitae-submission.xsl
+Depois de seguir os passos de instalação, deverá também existir um ficheiro na diretoria `[DSpace]/config/crosswalks/mods-rcaap_cienciavitae-submission.xsl` com a configuração do serviço. Caso contrário, o ficheiro a usar estará disponível em: https://github.com/fccn/rcaap-dspace-additions/blob/main/overlay/dspace/config/crosswalks/mods-rcaap_cienciavitae-submission.xsl
 
 
 Nota: Esta versão do xslt usa para o dc.type openaire4. Contudo, para quem não estiver a usar esta versão, deve optar por incluir a seguinte configuração:
@@ -134,7 +128,7 @@ Será necessário adicionar as seguintes configurações ao local.cfg para supor
 renates.api.url = https://renates.dgeec.mec.pt/ws/renatesws.asmx/Tese
 ```
 
-Depois de seguir os passos de instalação, deverá também existir um ficheiro na diretoria `[DSpace]/config/spring/api/external-services-renates.xml` com a configuração do serviço. Caso contrário, o ficheiro a usar estará disponível em: https://github.com/fccn/rcaap-dspace-additions/blob/main/src/main/resources/config/spring/api/external-services-renates.xml
+Depois de seguir os passos de instalação, deverá também existir um ficheiro na diretoria `[DSpace]/config/spring/api/external-services-renates.xml` com a configuração do serviço. Caso contrário, o ficheiro a usar estará disponível em: https://github.com/fccn/rcaap-dspace-additions/blob/main/overlay/dspace/config/spring/api/external-services-renates.xml
 
 
 ## Configuraração Tarefas de Curadoria
@@ -146,7 +140,6 @@ plugin.named.org.dspace.curate.CurationTask = org.dspace.ctask.general.VerifyTID
 plugin.named.org.dspace.curate.CurationTask = org.dspace.ctask.general.CheckDuplicates = CheckDuplicates
 plugin.named.org.dspace.curate.CurationTask = org.dspace.ctask.general.EmbargoJustification = JustificationEmbargo
 plugin.named.org.dspace.curate.CurationTask = org.dspace.ctask.general.DoiValidator = DoiValidator
-plugin.named.org.dspace.curate.CurationTask = org.dspace.ctask.general.PolicyCheck = PolicyCheck
 ```
 
 # Migração
