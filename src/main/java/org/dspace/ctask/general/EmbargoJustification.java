@@ -3,6 +3,7 @@ package org.dspace.ctask.general;
 import org.apache.logging.log4j.Logger;
 import org.dspace.access.status.factory.AccessStatusServiceFactory;
 import org.dspace.access.status.service.AccessStatusService;
+import org.dspace.content.AccessStatus;
 import org.dspace.content.Item;
 import org.dspace.curate.Curator;
 import org.dspace.curate.Distributive;
@@ -29,7 +30,8 @@ public class EmbargoJustification extends Distribute {
         String relation = itemService.getMetadata(item, RELATION);
         String justification = itemService.getMetadata(item, EMBARGO_FCT);
 
-        String accessStatusRights  = accessStatusService.getAccessStatus(Curator.curationContext(), item);
+        AccessStatus accessStatus = accessStatusService.getAccessStatus(Curator.curationContext(), item);
+        String accessStatusRights = accessStatus != null ? accessStatus.getStatus() : null;
         rights = accessStatusRights != null ? accessStatusRights : rights;
 
         //String Item_UUID = item.getID().toString();
